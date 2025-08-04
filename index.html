@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sinthyzz Megh - Private Notes</title>
+<style>
+  /* Reset & base */
+  body, html {
+    margin: 0; padding: 0; height: 100%;
+    background: linear-gradient(135deg, #f8cdd1, #ffd1dc);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow-x: hidden;
+  }
+  header {
+    text-align: center;
+    padding: 2rem 1rem 1rem;
+    color: #d6336c;
+    font-size: 2.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 10px #ff5c8d;
+  }
+  
+  /* Balloon container */
+  #balloons {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: visible;
+  }
+  
+  .balloon {
+    position: absolute;
+    bottom: -150px;
+    width: 60px;
+    height: 80px;
+    background: radial-gradient(circle at 30% 30%, #ff729f, #d6336c);
+    border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+    box-shadow: inset -5px -8px 15px #ff91b2, 0 8px 15px rgba(214, 51, 108, 0.6);
+    animation-timing-function: ease-in-out;
+    filter: drop-shadow(0 0 4px #f7508e);
+  }
+  .balloon::after {
+    content: "";
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    width: 2px;
+    height: 30px;
+    background: #d6336c;
+    transform: translateX(-50%);
+    border-radius: 2px;
+    filter: drop-shadow(0 0 2px #b32960);
+  }
+
+  /* Heart inside balloon */
+  .balloon::before {
+    content: "❤";
+    position: absolute;
+    top: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.8rem;
+    color: #ffedf1;
+    text-shadow: 0 0 6px #fff5f9;
+    opacity: 0.9;
+  }
+  
+  /* Animations for balloons floating up */
+  @keyframes floatUp {
+    0% {
+      transform: translateY(0) rotate(0deg);
+      opacity: 1;
+    }
+    50% {
+      transform: translateY(-200px) rotate(10deg);
+      opacity: 0.8;
+    }
+    100% {
+      transform: translateY(-400px) rotate(-10deg);
+      opacity: 0;
+    }
+  }
+  
+  /* Notes UI */
+  #login-container, #notes-container {
+    max-width: 480px;
+    margin: 2rem auto;
+    background: rgba(255 255 255 / 0.9);
+    padding: 2rem;
+    border-radius: 15px;
+    box-shadow: 0 0 25px rgba(214, 51, 108, 0.3);
+    z-index: 1;
+    position: relative;
+  }
+  label {
+    font-weight: 600;
+    color: #d6336c;
+  }
+  input[type="password"] {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    margin: 0.5rem 0 1.5rem 0;
+    border: 2px solid #d6336c;
+    border-radius: 8px;
+    font-size: 1.1rem;
+  }
+  button {
+    background-color: #d6336c;
+    color: white;
+    border: none;
+    padding: 0.9rem 1.8rem;
+    font-weight: 700;
+    font-size: 1.1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  button:hover {
+    background-color: #a82952;
+  }
+  
+  textarea {
+    width: 100%;
+    min-height: 160px;
+    font-size: 1.1rem;
+    padding: 1rem;
+    border-radius: 12px;
+    border: 2px solid #d6336c;
+    resize: vertical;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  /* Multi notes list */
+  #notes-list {
+    margin-top: 1rem;
+  }
+  .note-tab {
+    display: inline-block;
+    background: #f8a1b7;
+    color: #720027;
+    padding: 0.3rem 1rem;
+    margin: 0.3rem 0.3rem 0 0;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 600;
+    box-shadow: 0 0 8px #f86e9f;
+    user-select: none;
+    transition: background-color 0.3s ease;
+  }
+  .note-tab.active, .note-tab:hover {
+    background: #d6336c;
+    color: white;
+    box-shadow: 0 0 14px #ff91b2;
+  }
+  #add-note-btn {
+    background: #ff6490;
+    margin-top: 1rem;
+    display: inline-block;
+  }
+  #status {
+    margin-top: 1rem;
+    font-style: italic;
+    color: #a82952;
+  }
+</style>
+</head>
+<body>
+
+<header>Sinthyzz Megh</header>
+
+<div id="balloons"></div>
+
+<!-- Login Section -->
+<div id="login-container">
+  <label for="password-input">Enter Password</label>
+  <input type="password" id="password-input" placeholder="Your secret password" />
+  <button id="login-btn">Login</button>
+  <div id="login-error" style="color:#a82952; margin-top: 10px; font-weight:600;"></div>
+</div>
+
+<!-- Notes Section -->
+<div id="notes-container" style="display:none;">
+  <div>
+    <label for="note-textarea">Your Notes</label>
+    <textarea id="note-textarea" placeholder="Write your notes here..."></textarea>
+  </div>
+  <div id="notes-list"></div>
+  <button id="add-note-btn">+ Add New Note</button>
+  <div id="status"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+  // Your Firebase config here:
+  const firebaseConfig = {
+    apiKey: "AIzaSyCI5PiOGhN0ydm1bJ2MXcD4VNL-pD6GhE4",
+    authDomain: "notes-5015e.firebaseapp.com",
+    projectId: "notes-5015e",
+    storageBucket: "notes-5015e.appspot.com",
+    messagingSenderId: "248945705845",
+    appId: "1:248945705845:web:1520f8f14ff8036197093c"
+  };
+
+  // Initialize Firebase
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  // Balloons creation + animation
+  const balloonsContainer = document.getElementById('balloons');
+  const balloonCount = 15;
+
+  function random(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  for (let i = 0; i < balloonCount; i++) {
+    const balloon = document.createElement('div');
+    balloon.className = 'balloon';
+    balloon.style.left = random(0, 100) + 'vw';
+    balloon.style.animation = `floatUp ${random(12, 20)}s ease-in-out forwards`;
+    balloon.style.animationDelay = `${random(0, 15)}s`;
+    balloon.style.width = `${random(40, 80)}px`;
+    balloon.style.height = `${random(50, 100)}px`;
+    balloonsContainer.appendChild(balloon);
+  }
+
+  // Password for login
+  const PASSWORD = "yourSecret123";  // change to your desired password
+
+  // Elements
+  const loginContainer = document.getElementById('login-container');
+  const notesContainer = document.getElementById('notes-container');
+  const loginBtn = document.getElementById('login-btn');
+  const passwordInput = document.getElementById('password-input');
+  const loginError = document.getElementById('login-error');
+  const noteTextarea = document.getElementById('note-textarea');
+  const notesList = document.getElementById('notes-list');
+  const addNoteBtn = document.getElementById('add-note-btn');
+  const statusDiv = document.getElementById('status');
+
+  // User notes data in local for now
+  let notesData = {};
+  let currentNoteId = null;
+
+  // Util: Generate a random ID for note
+  function generateId() {
+    return 'note-' + Math.random().toString(36).substr(2, 9);
+  }
+
+  // Show error message
+  function showError(message) {
+    loginError.textContent = message;
+  }
+
+  // Save notesData to Firestore
+  async function saveNotesToFirestore() {
+    if (!currentNoteId) return;
+    statusDiv.textContent = "Saving...";
+    try {
+      await db.collection("notes").doc(currentNoteId).set({
+        content: notesData[currentNoteId],
+        timestamp: Date.now()
+      });
+      statusDiv.textContent = "Saved!";
+      setTimeout(() => { statusDiv.textContent = ""; }, 2000);
+    } catch (error) {
+      statusDiv.textContent = "Save failed: " + error.message;
+      console.error("Firestore save error:", error);
+    }
+  }
+
+  // Load all notes from Firestore
+  async function loadNotesFromFirestore() {
+    statusDiv.textContent = "Loading notes...";
+    try {
+      const snapshot = await db.collection("notes").get();
+      notesData = {};
+      snapshot.forEach(doc => {
+        notesData[doc.id] = doc.data().content;
+      });
+      statusDiv.textContent = "";
+      renderNotesList();
+      if (Object.keys(notesData).length > 0) {
+        currentNoteId = Object.keys(notesData)[0];
+        noteTextarea.value = notesData[currentNoteId];
+      } else {
+        addNewNote();
+      }
+    } catch (error) {
+      statusDiv.textContent = "Failed to load notes: " + error.message;
+      console.error("Firestore load error:", error);
+    }
+  }
+
+  // Render note tabs
+  function renderNotesList() {
+    notesList.innerHTML = '';
+    Object.keys(notesData).forEach(noteId => {
+      const tab = document.createElement('div');
+      tab.textContent = noteId === currentNoteId ? "📝 Note" : "Note";
+      tab.className = 'note-tab' + (noteId === currentNoteId ? ' active' : '');
+      tab.onclick = () => {
+        saveCurrentNote();
+        currentNoteId = noteId;
+        noteTextarea.value = notesData[noteId];
+        renderNotesList();
+      };
+      notesList.appendChild(tab);
+    });
+  }
+
+  // Save current note content locally + Firestore
+  function saveCurrentNote() {
+    if (!currentNoteId) return;
+    notesData[currentNoteId] = noteTextarea.value;
+    saveNotesToFirestore();
+  }
+
+  // Add new note
+  function addNewNote() {
+    saveCurrentNote();
+    const newId = generateId();
+    notesData[newId] = "";
+    currentNoteId = newId;
+    noteTextarea.value = "";
+    renderNotesList();
+  }
+
+  // Login logic
+  loginBtn.addEventListener('click', () => {
+    const enteredPass = passwordInput.value.trim();
+    if (enteredPass === PASSWORD) {
+      loginContainer.style.display = 'none';
+      notesContainer.style.display = 'block';
+      loadNotesFromFirestore();
+    } else {
+      showError("Incorrect password, try again.");
+    }
+  });
+
+  // Auto-save on typing with debounce
+  let saveTimeout;
+  noteTextarea.addEventListener('input', () => {
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+      saveCurrentNote();
+    }, 1000);
+  });
+
+  // Add note button
+  addNoteBtn.addEventListener('click', () => {
+    addNewNote();
+  });
+
+</script>
+
+</body>
+</html>
